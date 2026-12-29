@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Image to Text · Home Server</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230f1115'/%3E%3Cpath d='M7 5h7l4 4v10H7z' fill='none' stroke='%2358a6ff' stroke-width='1.8'/%3E%3Cpath d='M9 13h6M9 16h4' stroke='%2358a6ff' stroke-width='1.8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="top-header">
+      <div class="header-bar">
+        <div class="brand-group">
+          <h1>Image to Text</h1>
+          <span id="engine-pill" class="status-pill" title="Ollama engine status">
+            <span class="status-dot checking" id="engine-dot"></span>
+            <span id="engine-pill-text">Checking engine…</span>
+          </span>
+        </div>
+        <div class="header-controls">
+          <span id="job-pill" class="status-pill" hidden></span>
+          <button id="refresh-btn" class="btn" type="button">↻ Refresh Engine</button>
+        </div>
+      </div>
+      <p class="sub-line">Local OCR with Ollama · images are transcribed one at a time and stitched into one downloadable file.</p>
+    </header>
+
+    <div class="dashboard-grid">
+      <!-- Left Column: Engine & Pipeline -->
+      <aside class="host-sidebar" aria-label="Engine status and pipeline settings">
+        <div class="sidebar-head">
+          <h2>Engine</h2>
+          <span class="uptime-chip" id="engine-chip">Checking</span>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-title">Ollama</span>
+            <span class="badge unknown" id="engine-badge">Checking</span>
+          </div>
+          <div class="kv-list compact">
+            <div class="kv-row">
+              <span class="kv-k">Endpoint</span>
+              <span class="kv-v" id="engine-endpoint">--</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-k">Model</span>
+              <span class="kv-v" id="engine-model">--</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-k">Model status</span>
+              <span class="kv-v" id="engine-model-status">--</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-k">Pulled models</span>
+              <span class="kv-v" id="engine-models">--</span>
+            </div>
+          </div>
+          <div class="note-box" id="engine-note">Contacting the local Ollama endpoint…</div>
+          <details class="prompt-details">
+            <summary>OCR instructions</summary>
+            <p id="prompt-text">--</p>
+          </details>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-title">Pipeline</span>
+            <span class="metric-readout" id="pipeline-readout">Idle</span>
+          </div>
+          <div class="bar-track sm">
+            <div class="bar-fill info" id="pipeline-bar"></div>
+          </div>
+          <div class="metric-meta-grid">
+            <div class="meta-item"><span>Max edge</span><span id="max-dimension">-- px</span></div>
+            <div class="meta-item"><span>Per image</span><span id="upload-limit">-- MB</span></div>
+            <div class="meta-item"><span>Per job</span><span id="max-images">-- images</span></div>
+            <div class="meta-item"><span>Timeout</span><span id="request-timeout">-- s</span></div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-title">Stitching</span>
+            <span class="badge running">similar</span>
+          </div>
+          <p class="card-desc">Repeated lines across consecutive pages are detected with a character-level <code>similar</code> diff and trimmed before the output file is assembled.</p>
+          <div class="metric-meta-grid">
+            <div class="meta-item"><span>Output</span><span>.md · .txt</span></div>
+            <div class="meta-item"><span>Order</span><span>queue order</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Column: Upload, Progress, Result -->
+      <main class="main-col">
+        <section class="panel" aria-labelledby="upload-title">
+          <div class="panel-head">
+            <div class="panel-title" id="upload-title">1 · Add Images</div>
+            <div class="header-controls">
+              <span class="sub-line hide-sm">Queue order = stitch order</span>
+              <button id="clear-queue-btn" class="btn btn-sm" type="button" disabled>Clear</button>
+            </div>
+          </div>
+
+          <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Add images to the queue">
+            <input id="file-input" type="file" accept="image/*" multiple hidden>
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"></path>
+                <path d="m7 9 5-5 5 5"></path>
+                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+              </svg>
+            </div>
+            <div class="dropzone-title">Drop images here or click to browse</div>
+            <div class="dropzone-sub" id="dropzone-sub">JPEG, PNG, WebP, GIF, BMP, TIFF · loading limits…</div>
+          </div>
+
+          <p class="form-error" id="queue-error" hidden></p>
+
+          <div id="queue-wrap" hidden>
+            <div class="queue-summary">
+              <span id="queue-summary">0 images</span>
+              <span>Use ↑ ↓ to change the stitch order</span>
+            </div>
+            <ol class="queue-list" id="queue-list"></ol>
+          </div>
+
+          <div class="action-row">
+            <button id="start-btn" class="btn btn-primary btn-lg" type="button" disabled>Extract Text →</button>
+            <span id="start-hint" class="sub-line">Checking the OCR engine…</span>
+          </div>
+        </section>
+
+        <section id="progress-panel" class="panel" hidden aria-live="polite">
+          <div class="panel-head">
+            <div class="panel-title">2 · Progress</div>
+            <span id="progress-count" class="mono progress-count">0 / 0</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill info" id="progress-bar"></div>
+          </div>
+          <p id="progress-label" class="sub-line progress-label">Waiting to start…</p>
+          <ul id="job-items" class="job-items"></ul>
+        </section>
+
+        <section id="result-panel" class="panel" hidden aria-live="polite">
+          <div class="panel-head">
+            <div class="panel-title">3 · Stitched Output</div>
+            <div class="header-controls">
+              <button id="copy-btn" class="btn btn-sm" type="button">Copy text</button>
+              <a id="download-txt" class="btn btn-sm" href="#" download>Download .txt</a>
+              <a id="download-md" class="btn btn-sm btn-primary" href="#" download>Download .md</a>
+            </div>
+          </div>
+          <div class="stat-row" id="result-stats"></div>
+          <div id="result-alert" class="alert" hidden></div>
+          <div id="result-pages" class="result-pages"></div>
+        </section>
+
+        <div id="empty-state" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+              <path d="M14 3v5h5"></path>
+              <path d="M9 13h6"></path>
+              <path d="M9 17h4"></path>
+            </svg>
+          </div>
+          <p><strong>No output yet.</strong></p>
+          <p>Add one or more images above. They are transcribed one at a time by Ollama, then stitched into a single Markdown or plain-text file.</p>
+        </div>
+      </main>
+    </div>
+
+    <footer class="page-footer">
+      Runs locally on your home server · <code>axum</code> + <code>tokio</code> · <code>image</code> preprocessing · <code>reqwest</code> → Ollama · <code>similar</code> stitching
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
