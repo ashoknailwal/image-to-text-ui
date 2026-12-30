@@ -14,7 +14,7 @@
       <div class="header-bar">
         <div class="brand-group">
           <h1>Image to Text</h1>
-          <span id="engine-pill" class="status-pill" title="Ollama engine status">
+          <span id="engine-pill" class="status-pill" title="OCR engine status">
             <span class="status-dot checking" id="engine-dot"></span>
             <span id="engine-pill-text">Checking engine…</span>
           </span>
@@ -24,7 +24,7 @@
           <button id="refresh-btn" class="btn" type="button">↻ Refresh Engine</button>
         </div>
       </div>
-      <p class="sub-line">Local OCR with Ollama · images are transcribed one at a time and stitched into one downloadable file.</p>
+      <p class="sub-line">Local OCR with llama.cpp or Ollama · images are transcribed one at a time and stitched into one downloadable file.</p>
     </header>
 
     <div class="dashboard-grid">
@@ -37,7 +37,7 @@
 
         <div class="metric-card">
           <div class="metric-top">
-            <span class="metric-title">Ollama</span>
+            <span class="metric-title" id="engine-title">OCR engine</span>
             <span class="badge unknown" id="engine-badge">Checking</span>
           </div>
           <div class="kv-list compact">
@@ -54,11 +54,11 @@
               <span class="kv-v" id="engine-model-status">--</span>
             </div>
             <div class="kv-row">
-              <span class="kv-k">Pulled models</span>
+              <span class="kv-k">Available models</span>
               <span class="kv-v" id="engine-models">--</span>
             </div>
           </div>
-          <div class="note-box" id="engine-note">Contacting the local Ollama endpoint…</div>
+          <div class="note-box" id="engine-note">Contacting the local OCR engine…</div>
           <details class="prompt-details">
             <summary>OCR instructions</summary>
             <p id="prompt-text">--</p>
@@ -170,13 +170,13 @@
             </svg>
           </div>
           <p><strong>No output yet.</strong></p>
-          <p>Add one or more images above. They are transcribed one at a time by Ollama, then stitched into a single Markdown or plain-text file.</p>
+          <p>Add one or more images above. They are transcribed one at a time by the OCR engine, then stitched into a single Markdown or plain-text file.</p>
         </div>
       </main>
     </div>
 
     <footer class="page-footer">
-      Runs locally on your home server · <code>axum</code> + <code>tokio</code> · <code>image</code> preprocessing · <code>reqwest</code> → Ollama · <code>similar</code> stitching
+      Runs locally on your home server · <code>axum</code> + <code>tokio</code> · <code>image</code> preprocessing · <code>reqwest</code> → OCR engine · <code>similar</code> stitching
     </footer>
   </div>
 

@@ -3,7 +3,7 @@ name = "image-to-text"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
-description = "Local OCR service: transcribe images one by one with Ollama and stitch the text into a downloadable file"
+description = "Local OCR service: transcribe images one by one with llama.cpp or Ollama and stitch the text into a downloadable file"
 
 [dependencies]
 axum = { version = "0.8", features = ["multipart"] }

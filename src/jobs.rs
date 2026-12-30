@@ -8,7 +8,7 @@ use serde::Serialize;
 use tracing::{info, warn};
 use uuid::Uuid;
 
-use crate::ollama::OllamaClient;
+use crate::engine::EngineClient;
 use crate::preprocess::{self, ProcessedImage};
 use crate::stitch::{JobResult, StitchAccumulator, clean_model_output};
 
@@ -258,7 +258,7 @@ impl JobStore {
 /// in queue order, and the stitched result is updated after every page.
 pub async fn run_job(
     store: Arc<JobStore>,
-    ollama: OllamaClient,
+    engine: EngineClient,
     job_id: String,
     uploads: Vec<Upload>,
     max_dimension: u32,
@@ -268,7 +268,7 @@ pub async fn run_job(
     let model = store
         .get(&job_id)
         .map(|job| job.model)
-        .unwrap_or_else(|| ollama.model().to_string());
+        .unwrap_or_else(|| engine.model().to_string());
 
     store.update(&job_id, |job| {
         job.status = JobStatus::Running;
@@ -346,7 +346,7 @@ pub async fn run_job(
             }
         });
 
-        let raw = match ollama.transcribe(&jpeg).await {
+        let raw = match engine.transcribe(&jpeg).await {
             Ok(text) => text,
             Err(error) => {
                 failed += 1;
@@ -400,7 +400,7 @@ pub async fn run_job(
         (
             JobStatus::Failed,
             Some(format!(
-                "All {total} image(s) failed. Check that Ollama is running and model '{model}' is available."
+                "All {total} image(s) failed. Check that the OCR engine is running and model '{model}' is available."
             )),
         )
     };

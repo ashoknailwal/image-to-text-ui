@@ -8,9 +8,10 @@ pub const DEFAULT_OCR_PROMPT: &str = "You are an OCR engine. Transcribe every re
 pub struct Config {
     pub port: u16,
     pub static_dir: String,
-    pub ollama_url: String,
-    pub ollama_model: String,
-    pub ollama_timeout: Duration,
+    pub engine_url: String,
+    pub engine_backend: String,
+    pub engine_model: String,
+    pub engine_timeout: Duration,
     pub ocr_prompt: String,
     pub max_dimension: u32,
     pub max_images: usize,
@@ -23,16 +24,18 @@ impl Config {
     pub fn from_env() -> Self {
         let port = env_parse("PORT", 8766u16).max(1);
         let static_dir = env::var("STATIC_DIR").unwrap_or_else(|_| "static".to_string());
-        let ollama_url = env::var("OLLAMA_URL")
-            .ok()
+        let engine_url = env_first(&["OCR_URL", "LLAMA_URL", "OLLAMA_URL"])
             .map(|value| value.trim().trim_end_matches('/').to_string())
             .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| "http://127.0.0.1:11434".to_string());
-        let ollama_model = env::var("OLLAMA_MODEL")
-            .ok()
+            .unwrap_or_else(|| "http://127.0.0.1:8080".to_string());
+        let engine_backend = env_first(&["OCR_BACKEND", "LLAMA_BACKEND"])
             .map(|value| value.trim().to_string())
             .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| "qwen3.5:4b".to_string());
+            .unwrap_or_else(|| "auto".to_string());
+        let engine_model = env_first(&["OCR_MODEL", "LLAMA_MODEL", "OLLAMA_MODEL"])
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "ggml-org/GLM-OCR-GGUF:Q8_0".to_string());
         let ocr_prompt = env::var("OCR_PROMPT")
             .ok()
             .map(|value| value.trim().to_string())
@@ -43,14 +46,20 @@ impl Config {
         let max_file_mb = env_parse("MAX_FILE_MB", 20usize).clamp(1, 100);
         let max_total_mb = env_parse("MAX_TOTAL_MB", 100usize).clamp(max_file_mb, 400);
         let max_dimension = env_parse("IMAGE_MAX_DIMENSION", 1600u32).clamp(256, 4096);
-        let timeout_secs = env_parse("OLLAMA_TIMEOUT_SECS", 600u64).clamp(10, 3600);
+        let timeout_name = if env::var("OCR_TIMEOUT_SECS").is_ok() {
+            "OCR_TIMEOUT_SECS"
+        } else {
+            "OLLAMA_TIMEOUT_SECS"
+        };
+        let timeout_secs = env_parse(timeout_name, 600u64).clamp(10, 3600);
 
         Self {
             port,
             static_dir,
-            ollama_url,
-            ollama_model,
-            ollama_timeout: Duration::from_secs(timeout_secs),
+            engine_url,
+            engine_backend,
+            engine_model,
+            engine_timeout: Duration::from_secs(timeout_secs),
             ocr_prompt,
             max_dimension,
             max_images,
@@ -64,6 +73,15 @@ impl Config {
     pub fn body_limit_bytes(&self) -> usize {
         self.max_total_bytes.saturating_add(2 * 1024 * 1024)
     }
+}
+
+fn env_first(names: &[&str]) -> Option<String> {
+    names.iter().find_map(|name| {
+        env::var(name)
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+    })
 }
 
 fn env_parse<T>(name: &str, default: T) -> T

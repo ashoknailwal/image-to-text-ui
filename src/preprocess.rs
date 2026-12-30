@@ -19,7 +19,7 @@ pub struct ProcessedImage {
 }
 
 /// Decode an uploaded image, flatten transparency onto white, resize it to fit
-/// within `max_dimension`, and re-encode as JPEG for the Ollama request.
+/// within `max_dimension`, and re-encode as JPEG for the OCR request.
 pub fn preprocess_image(bytes: &[u8], max_dimension: u32) -> Result<ProcessedImage, String> {
     if bytes.is_empty() {
         return Err("The image file is empty.".to_string());

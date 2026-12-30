@@ -114,19 +114,21 @@ function renderEngine(engine, settings, payload) {
   const chip = $("engine-chip");
   const note = $("engine-note");
 
+  const engineName =
+    engine.backend && engine.backend !== "auto" ? engine.backend : "OCR engine";
   let pillClass = "stopped";
-  let pillText = "Ollama offline";
+  let pillText = `${engineName} offline`;
   let badgeClass = "stopped";
   let badgeText = "Offline";
   let chipClass = "stopped";
   let chipText = "Offline";
   let noteClass = "note-box error";
-  let noteText = engine.error || `Could not reach Ollama at ${engine.endpoint}.`;
+  let noteText = engine.error || `Could not reach ${engineName} at ${engine.endpoint}.`;
   let modelStatus = "Unknown";
 
   if (engine.ready) {
     pillClass = "ready";
-    pillText = "Ollama ready";
+    pillText = `${engineName} ready`;
     badgeClass = "running";
     badgeText = "Ready";
     chipClass = "ready";
@@ -136,16 +138,16 @@ function renderEngine(engine, settings, payload) {
     modelStatus = "Available";
   } else if (engine.online) {
     pillClass = "degraded";
-    pillText = "Model missing";
+    pillText = `${engineName} not ready`;
     badgeClass = "degraded";
-    badgeText = "Model missing";
+    badgeText = "Not ready";
     chipClass = "degraded";
-    chipText = "No model";
+    chipText = "Not ready";
     noteClass = "note-box warn";
     noteText =
       engine.error ||
-      `Model '${engine.model}' is not pulled. Run: ollama pull ${engine.model}`;
-    modelStatus = "Not pulled";
+      `Model '${engine.model}' is not available. Check the ${engineName} service in the sidebar.`;
+    modelStatus = "Not ready";
   }
 
   pill.className = `status-pill ${pillClass}`;
@@ -158,6 +160,7 @@ function renderEngine(engine, settings, payload) {
   note.className = noteClass;
   note.textContent = noteText;
 
+  setText("engine-title", engineName);
   setText("engine-endpoint", engine.endpoint || "--");
   setText("engine-model", engine.model || "--");
   setText("engine-model-status", modelStatus);
@@ -391,7 +394,7 @@ function updateStartButton() {
     hint.textContent = state.engine
       ? state.ready
         ? "Add at least one image to begin."
-        : "Engine is not ready — check Ollama and the model in the sidebar."
+        : "Engine is not ready — check the OCR engine and model in the sidebar."
       : "Checking the OCR engine…";
     return;
   }
@@ -404,7 +407,7 @@ function updateStartButton() {
 
   if (!state.ready) {
     button.disabled = true;
-    hint.textContent = "Engine is not ready — pull the configured model in Ollama, then refresh.";
+    hint.textContent = "Engine is not ready — check the engine service and configured model, then refresh.";
     return;
   }
 
@@ -546,7 +549,7 @@ function renderJob(job) {
     if (activeItem && activeItem.status === "preprocessing") {
       label = `Preparing image ${activeIndex} of ${job.total} · ${activeItem.filename}`;
     } else if (activeItem && activeItem.status === "transcribing") {
-      label = `Transcribing image ${activeIndex} of ${job.total} · ${activeItem.filename} — Ollama is generating text…`;
+      label = `Transcribing image ${activeIndex} of ${job.total} · ${activeItem.filename} — the OCR engine is generating text…`;
     } else {
       label = `Working on image ${activeIndex || Math.min(finished + 1, job.total)} of ${job.total}…`;
     }

@@ -1,6 +1,6 @@
 mod config;
 mod jobs;
-mod ollama;
+mod engine;
 mod preprocess;
 mod stitch;
 
@@ -22,12 +22,12 @@ use tracing_subscriber::EnvFilter;
 
 use config::Config;
 use jobs::{JobStore, JobSummary, Upload, run_job};
-use ollama::{EngineStatus, OllamaClient};
+use engine::{BackendMode, EngineClient, EngineStatus};
 
 #[derive(Clone)]
 struct AppState {
     config: Arc<Config>,
-    ollama: OllamaClient,
+    engine: EngineClient,
     store: Arc<JobStore>,
 }
 
@@ -38,6 +38,7 @@ struct SettingsView {
     max_total_mb: usize,
     max_dimension: u32,
     request_timeout_sec: u64,
+    requested_backend: String,
     stitch_engine: &'static str,
     prompt: String,
 }
@@ -87,7 +88,7 @@ async fn api_health() -> Json<serde_json::Value> {
 }
 
 async fn api_status(State(state): State<AppState>) -> Json<StatusResponse> {
-    let engine = state.ollama.status().await;
+    let engine = state.engine.status().await;
     let active_job_id = state.store.active_job_id();
     Json(StatusResponse {
         service: "image-to-text",
@@ -99,7 +100,8 @@ async fn api_status(State(state): State<AppState>) -> Json<StatusResponse> {
             max_file_mb: state.config.max_file_bytes / (1024 * 1024),
             max_total_mb: state.config.max_total_bytes / (1024 * 1024),
             max_dimension: state.config.max_dimension,
-            request_timeout_sec: state.config.ollama_timeout.as_secs(),
+            request_timeout_sec: state.config.engine_timeout.as_secs(),
+            requested_backend: state.config.engine_backend.clone(),
             stitch_engine: "similar (line overlap diff)",
             prompt: state.config.ocr_prompt.clone(),
         },
@@ -224,14 +226,14 @@ async fn api_create_job(
         );
     }
 
-    match state.store.create(&uploads, state.ollama.model()) {
+    match state.store.create(&uploads, state.engine.model()) {
         Ok(job) => {
             let job_id = job.id.clone();
             let store = Arc::clone(&state.store);
-            let ollama = state.ollama.clone();
+            let engine = state.engine.clone();
             let max_dimension = state.config.max_dimension;
             tokio::spawn(async move {
-                run_job(store, ollama, job_id, uploads, max_dimension).await;
+                run_job(store, engine, job_id, uploads, max_dimension).await;
             });
             (StatusCode::ACCEPTED, Json(job)).into_response()
         }
@@ -363,11 +365,19 @@ async fn main() {
         );
     }
 
-    let ollama = match OllamaClient::new(
-        config.ollama_url.clone(),
-        config.ollama_model.clone(),
+    let backend_mode = match BackendMode::parse(&config.engine_backend) {
+        Ok(mode) => mode,
+        Err(error) => {
+            error!("{error}");
+            return;
+        }
+    };
+    let engine = match EngineClient::new(
+        config.engine_url.clone(),
+        backend_mode,
+        config.engine_model.clone(),
         config.ocr_prompt.clone(),
-        config.ollama_timeout,
+        config.engine_timeout,
     ) {
         Ok(client) => client,
         Err(error) => {
@@ -381,17 +391,18 @@ async fn main() {
     let body_limit = config.body_limit_bytes();
 
     info!(
-        "Image to Text {} using Ollama at {} (model: {}, max image edge: {}px, timeout: {}s)",
+        "Image to Text {} using {} backend at {} (model: {}, max image edge: {}px, timeout: {}s)",
         env!("CARGO_PKG_VERSION"),
-        ollama.endpoint(),
-        ollama.model(),
+        backend_mode.label(),
+        engine.endpoint(),
+        engine.model(),
         config.max_dimension,
-        config.ollama_timeout.as_secs()
+        engine.timeout().as_secs()
     );
 
     let state = AppState {
         config: Arc::new(config),
-        ollama,
+        engine,
         store,
     };
 
