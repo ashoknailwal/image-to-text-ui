@@ -4,14 +4,14 @@ services:
     image: image-to-text:latest
     container_name: image-to-text
     restart: unless-stopped
-    # Host networking lets the container reach llama.cpp on 127.0.0.1:8080.
+    # Host networking lets the container reach llama.cpp on 127.0.0.1:8081 (host port; the dashboard uses 8080).
     # This compose file targets Linux hosts (the home-server setup).
     network_mode: host
     mem_limit: 512m
     environment:
       PORT: "8766"
       OCR_BACKEND: "${OCR_BACKEND:-auto}"
-      OCR_URL: "${OCR_URL:-http://127.0.0.1:8080}"
+      OCR_URL: "${OCR_URL:-http://127.0.0.1:8081}"
       OCR_MODEL: "${OCR_MODEL:-ggml-org/GLM-OCR-GGUF:Q8_0}"
       OCR_TIMEOUT_SECS: "${OCR_TIMEOUT_SECS:-600}"
       IMAGE_MAX_DIMENSION: "${IMAGE_MAX_DIMENSION:-1600}"

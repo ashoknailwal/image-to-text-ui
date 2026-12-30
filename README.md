@@ -17,11 +17,12 @@ Built with Rust: `axum` + `tokio` for the server, `image` for decode/resize prep
 
 ## Quick start (local)
 
-1. Start an OCR engine. The default setup uses llama.cpp with `ggml-org/GLM-OCR-GGUF:Q8_0` on port 8080:
+1. Start an OCR engine. The default setup uses llama.cpp with `ggml-org/GLM-OCR-GGUF:Q8_0` on host port 8081 (container port 8080):
 
    ```bash
-   docker run -d --name llama-ocr -p 127.0.0.1:8080:8080 \
+   docker run -d --name llama-ocr -p 127.0.0.1:8081:8080 \
      -v "$PWD/llama-cache:/root/.cache/llama.cpp" \
+     -e LLAMA_CACHE=/root/.cache/llama.cpp \
      ghcr.io/ggml-org/llama.cpp:server \
      -hf ggml-org/GLM-OCR-GGUF:Q8_0 \
      --host 0.0.0.0 --port 8080 --threads 4 --temp 0.02 -c 4096
@@ -39,7 +40,7 @@ Built with Rust: `axum` + `tokio` for the server, `image` for decode/resize prep
 
 ### Docker
 
-On Linux, the standalone Compose file uses `network_mode: host` so the container can reach llama.cpp on `127.0.0.1:8080`:
+On Linux, the standalone Compose file uses `network_mode: host` so the container can reach llama.cpp on `127.0.0.1:8081`:
 
 ```bash
 docker compose up -d --build
@@ -50,12 +51,12 @@ For a bridge-network container (including Docker Desktop on macOS/Windows), poin
 ```bash
 docker build -t image-to-text:latest .
 docker run -d --name image-to-text -p 8766:8766 \
-  -e OCR_URL=http://host.docker.internal:8080 \
+  -e OCR_URL=http://host.docker.internal:8081 \
   -e OCR_MODEL=ggml-org/GLM-OCR-GGUF:Q8_0 \
   image-to-text:latest
 ```
 
-The Dockerfile defaults to `OCR_URL=http://host.docker.internal:8080` and `OCR_BACKEND=auto`. On Linux with a bridge network, add `--add-host=host.docker.internal:host-gateway` (or use host networking). Note that `127.0.0.1` inside a bridge-network container refers to the container itself, not the host. Override `OCR_URL`, `OCR_BACKEND`, `OCR_MODEL`, `IMAGE_MAX_DIMENSION`, etc. with environment variables or a `.env` file.
+The Dockerfile defaults to `OCR_URL=http://host.docker.internal:8081` and `OCR_BACKEND=auto`. On Linux with a bridge network, add `--add-host=host.docker.internal:host-gateway` (or use host networking). Note that `127.0.0.1` inside a bridge-network container refers to the container itself, not the host. Override `OCR_URL`, `OCR_BACKEND`, `OCR_MODEL`, `IMAGE_MAX_DIMENSION`, etc. with environment variables or a `.env` file.
 
 ## Configuration
 
@@ -64,7 +65,7 @@ The Dockerfile defaults to `OCR_URL=http://host.docker.internal:8080` and `OCR_B
 | `PORT` | `8766` | HTTP listen port (all interfaces). |
 | `STATIC_DIR` | `static` | Directory containing `index.html`, `style.css`, `app.js`. |
 | `OCR_BACKEND` | `auto` | Backend protocol: `auto` (detect from the URL), `llama` (llama.cpp), or `ollama`. |
-| `OCR_URL` | `http://127.0.0.1:8080` | OCR engine base URL. The Docker image defaults to `http://host.docker.internal:8080`. Generic `OCR_URL` takes precedence; `LLAMA_URL` and legacy `OLLAMA_URL` are accepted as fallbacks. |
+| `OCR_URL` | `http://127.0.0.1:8081` | OCR engine base URL. The Docker image defaults to `http://host.docker.internal:8081`. Generic `OCR_URL` takes precedence; `LLAMA_URL` and legacy `OLLAMA_URL` are accepted as fallbacks. |
 | `OCR_MODEL` | `ggml-org/GLM-OCR-GGUF:Q8_0` | Model name/spec sent to the engine. `LLAMA_MODEL` and legacy `OLLAMA_MODEL` are accepted as fallbacks. For llama.cpp this is the `-hf` model spec (or loaded model alias); for Ollama it is the model name and `:latest` is matched automatically. |
 | `OCR_TIMEOUT_SECS` | `600` | Per-image inference timeout (10–3600). Legacy `OLLAMA_TIMEOUT_SECS` is also accepted. |
 | `OCR_PROMPT` | built-in OCR prompt | Override the transcription instructions sent to the model. |

@@ -27,7 +27,7 @@ impl Config {
         let engine_url = env_first(&["OCR_URL", "LLAMA_URL", "OLLAMA_URL"])
             .map(|value| value.trim().trim_end_matches('/').to_string())
             .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| "http://127.0.0.1:8080".to_string());
+            .unwrap_or_else(|| "http://127.0.0.1:8081".to_string());
         let engine_backend = env_first(&["OCR_BACKEND", "LLAMA_BACKEND"])
             .map(|value| value.trim().to_string())
             .filter(|value| !value.is_empty())

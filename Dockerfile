@@ -19,7 +19,7 @@ COPY static /app/static
 
 ENV PORT=8766 \
     OCR_BACKEND=auto \
-    OCR_URL=http://host.docker.internal:11434 \
+    OCR_URL=http://host.docker.internal:8081 \
     OCR_MODEL=ggml-org/GLM-OCR-GGUF:Q8_0 \
     STATIC_DIR=/app/static \
     RUST_LOG=info
